@@ -6,6 +6,10 @@
 final class Player extends Page {
 
 	public function provide($id) {
+		if(empty($_SESSION['authenticated'])) {
+			http_response_code(403);
+			throw new Exception('Please sign in first');
+		}
 		$response = new Response();
 		$response->nocache = true;
 		$file = $GLOBALS['datacontext']->getObject('File', $id);
@@ -20,6 +24,10 @@ final class Player extends Page {
 	}
 
 	public function search($search, $order, $direction, $count, $offset) {
+		if(empty($_SESSION['authenticated'])) {
+			http_response_code(403);
+			throw new Exception('Please sign in first');
+		}
 		$clause = sprintf('name LIKE %s', ConnectionProvider::getConnection()->quote('%'.$search.'%'));
 		$files = $GLOBALS['datacontext']->getObjects('File', $clause, $order, $direction, $count, $offset);
 
@@ -47,6 +55,10 @@ final class Player extends Page {
 	}
 
 	public function random() {
+		if(empty($_SESSION['authenticated'])) {
+			http_response_code(403);
+			throw new Exception('Please sign in first');
+		}
 		$id = rand(0, File::count());
 		$file = $GLOBALS['datacontext']->getObject('File', $id);
 
@@ -61,6 +73,10 @@ final class Player extends Page {
 	}
 
 	public function vote($id, $note) {
+		if(empty($_SESSION['authenticated'])) {
+			http_response_code(403);
+			throw new Exception('Please sign in first');
+		}
 		$file = $GLOBALS['datacontext']->getObject('File', $id);
 		$file->vote($note);
 		$file->commit();
