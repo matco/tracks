@@ -8,38 +8,6 @@ class Datacontext {
 
 	public function __construct() {
 		$this->getMapping();
-		$this->getShare();
-	}
-
-	public function __destruct() {
-		$this->setShare();
-	}
-
-	public function __sleep() {
-		$this->setShare();
-		return array();
-	}
-
-	public function __wakeup() {
-		$this->getShare();
-	}
-
-	private function setShare() {
-		$query = sprintf('UPDATE share SET share = %s WHERE id = 1', $this->getConnection()->quote(serialize($this->objects)));
-		$this->getConnection()->exec($query);
-	}
-
-	private function getShare() {
-		$result = $this->getConnection()->query('SELECT share FROM share WHERE id = 1');
-		if($result->rowCount() > 0) {
-			$this->objects = unserialize($result->fetchFirstColumn());
-		}
-		if(!$this->objects) {
-			$this->objects = array();
-		}
-		foreach($this->objects as $object) {
-			$object->setDatacontext($this);
-		}
 	}
 
 	public function getConnection() {
