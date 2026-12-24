@@ -81,18 +81,9 @@ class Datacontext {
 			$result = $this->getConnection()->query($query);
 			$result = $result->fetchFirstRow();
 			if(!$result) {
-				throw new ErrorException(sprintf('Unable to retrieve %s with id %s', $name, $value));
+				throw new ErrorException(sprintf('Unable to retrieve %s with id %s', $name, $id));
 			}
-			$id = $result['id'];
-			$this->objects[$name][$id] = new $name();
-			$this->objects[$name][$id]->setId($id);
-			$this->objects[$name][$id]->setState(Model::STATE_SYNC);
-			$this->objects[$name][$id]->setDatacontext($this);
-			foreach($result as $property => $value) {
-				if($property !== 'id') {
-					$this->objects[$name][$id]->properties[$property] = $value;
-				}
-			}
+			return $this->hydrate($name, $result);
 		}
 		return $this->objects[$name][$id];
 	}
@@ -107,15 +98,19 @@ class Datacontext {
 		if(!$result) {
 			throw new ErrorException(sprintf('Unable to retrieve %s with %s = %s', $name, $property, $value));
 		}
-		$id = $result['id'];
-		$this->objects[$name][$id] = new $name();
-		$this->objects[$name][$id]->setId($id);
-		$this->objects[$name][$id]->state = Model::STATE_SYNC;
-		$this->objects[$name][$id]->setDatacontext($this);
-		foreach($result as $property => $value) {
-			if($property !== 'id') {
-				$this->objects[$name][$id]->properties[$property] = $value;
-			}
+		return $this->hydrate($name, $result);
+	}
+
+	private function hydrate($name, array $row) {
+		$id = $row['id'];
+		if(!isset($this->objects[$name][$id])) {
+			$object = new $name();
+			$object->setId($id);
+			$object->setDatacontext($this);
+			unset($row['id']);
+			$object->properties = $row;
+			$object->setState(Model::STATE_SYNC);
+			$this->objects[$name][$id] = $object;
 		}
 		return $this->objects[$name][$id];
 	}
@@ -137,17 +132,7 @@ class Datacontext {
 		}
 		$statement = $this->getConnection()->query($query);
 		while($result = $statement->fetch(PDO::FETCH_ASSOC)) {
-			$id = $result['id'];
-			$this->objects[$name][$id] = new $name();
-			$this->objects[$name][$id]->setId($id);
-			$this->objects[$name][$id]->state = Model::STATE_SYNC;
-			$this->objects[$name][$id]->setDatacontext($this);
-			foreach($result as $property => $value) {
-				if($property !== 'id') {
-					$this->objects[$name][$id]->properties[$property] = $value;
-				}
-			}
-			array_push($objects, $this->objects[$name][$id]);
+			$objects[] = $this->hydrate($name, $result);
 		}
 		return $objects;
 	}
