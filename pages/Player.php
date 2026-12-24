@@ -28,6 +28,14 @@ final class Player extends Page {
 			http_response_code(403);
 			throw new Exception('Please sign in first');
 		}
+		$count = filter_var($count, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+		$offset = filter_var($offset, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => PHP_INT_MAX - 100]]);
+		if(!in_array($order, ['name', 'playcount', 'note'], true)
+			|| !in_array($direction, ['asc', 'desc'], true)
+			|| $count === false || $offset === false) {
+			http_response_code(400);
+			throw new InvalidArgumentException('Invalid search sorting or pagination');
+		}
 		$clause = sprintf('name LIKE %s', ConnectionProvider::getConnection()->quote('%'.$search.'%'));
 		$files = $GLOBALS['datacontext']->getObjects('File', $clause, $order, $direction, $count, $offset);
 
