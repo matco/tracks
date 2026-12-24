@@ -6,8 +6,8 @@ $config = array();
 $config['db']['type'] = 'mysql';
 $config['db']['host'] = 'localhost';
 $config['db']['port'] = '3306';
-$config['db']['user'] = 'tracks';
-$config['db']['password'] = 'password';
+$config['db']['user'] = 'root';
+$config['db']['password'] = 'root';
 $config['db']['base'] = 'tracks';
 
 $config['log']['file'] = 'logs'.DIRECTORY_SEPARATOR.'tracks.log';
