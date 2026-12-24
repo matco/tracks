@@ -14,28 +14,18 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
 		return ConnectionProvider::getConnection();
 	}
 
-	public function open($path, $name) {
-		$session_id = $this->getConnection()->quote(session_id());
-		try {
-			$results = $this->getConnection()->query(sprintf('SELECT COUNT(session_id) FROM sessions WHERE session_id = %s', $session_id));
-			$session = $results->fetchFirstColumn();
-			if($session == 0) {
-				$this->getConnection()->exec(sprintf('INSERT INTO sessions(session_id, session_last_modified) VALUES(%s, NOW())', $session_id));
-			}
-			$results->closeCursor();
-			return true;
-		}
-		catch(PDOException $e) {
-			$GLOBALS['logger']->addLog(Logger::LEVEL_SEVERE, Logger::TYPE_DB, __METHOD__, null, 'Error when opening session - Error n°'.$e->getCode().' - '.$e->getMessage());
-			return false;
-		}
+	public function open(string $path, string $name): bool {
+		//PHP has not necessarily generated a session ID yet; create rows in write()
+		return true;
 	}
 
-	public function write($session_id, $session_data) {
+	public function write(string $session_id, string $session_data): bool {
 		$session_id = $this->getConnection()->quote($session_id);
 		$session_data = $this->getConnection()->quote($session_data);
 		try {
-			$this->getConnection()->exec(sprintf('UPDATE sessions SET session_data = %s, session_last_modified = NOW() WHERE session_id = %s', $session_data, $session_id));
+			$this->getConnection()->exec(sprintf(
+				'INSERT INTO sessions(session_id, session_data, session_last_modified) VALUES(%s, %s, NOW()) ON DUPLICATE KEY UPDATE session_data = %s, session_last_modified = NOW()',
+				$session_id, $session_data, $session_data));
 			return true;
 		}
 		catch(PDOException $e) {
@@ -44,16 +34,16 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
 		}
 	}
 
-	public function close() {
+	public function close(): bool {
 		return true;
 	}
 
-	public function read($session_id) {
+	public function read(string $session_id): string|false {
 		$session_id = $this->getConnection()->quote($session_id);
 		try {
 			$results = $this->getConnection()->query(sprintf('SELECT session_data FROM sessions WHERE session_id = %s', $session_id));
 			$result = $results->fetchFirstColumn();
-			return empty($result) ? '' : $result;
+			return $result === null || $result === false ? '' : $result;
 		}
 		catch(PDOException $e) {
 			$GLOBALS['logger']->addLog(Logger::LEVEL_SEVERE, Logger::TYPE_DB, __METHOD__, null, 'Error when reading session - Error n°'.$e->getCode().' - '.$e->getMessage());
@@ -61,7 +51,7 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
 		}
 	}
 
-	public function destroy($session_id) {
+	public function destroy(string $session_id): bool {
 		$session_id = $this->getConnection()->quote($session_id);
 		try {
 			$this->getConnection()->exec(sprintf('DELETE FROM sessions WHERE session_id = %s', $session_id));
@@ -73,11 +63,10 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
 		}
 	}
 
-	public function gc($max_lifetime) {
+	public function gc(int $max_lifetime): int|false {
 		//if sessions haven't been modified for 1440s, this function is executed
 		try {
-			$this->getConnection()->exec("DELETE FROM sessions WHERE session_last_modified < DATE_SUB(NOW(), INTERVAL $max_lifetime SECOND)");
-			return true;
+			return $this->getConnection()->exec("DELETE FROM sessions WHERE session_last_modified < DATE_SUB(NOW(), INTERVAL $max_lifetime SECOND)");
 		}
 		catch(PDOException $e) {
 			$GLOBALS['logger']->addLog(Logger::LEVEL_SEVERE, Logger::TYPE_DB, __METHOD__, null, 'Error when cleaning sessions - Error n°'.$e->getCode().' - '.$e->getMessage());
