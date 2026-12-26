@@ -51,7 +51,7 @@ class Logger {
 			'type' => $type,
 			'source' => $source,
 			'user' => $user,
-			'ip' => $_SERVER['REMOTE_ADDR'],
+			'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
 			'description' => $description);
 		//retrieve last query for a database log if connection is available
 		if($type === self::TYPE_DB and ConnectionProvider::isConnected()) {
