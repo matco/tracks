@@ -35,7 +35,8 @@ abstract class Model {
 	}
 
 	public function setDatacontext(&$datacontext) {
-		return $this->datacontext = &$datacontext;
+		$this->datacontext = &$datacontext;
+		return $this->datacontext;
 	}
 
 	public function setId($id) {
