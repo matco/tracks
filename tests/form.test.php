@@ -2,9 +2,9 @@
 
 define('PASTRY_NAMESPACE', 'http://matco.name/schema/pastry.xsd');
 
-require_once('../Logger.php');
-require_once('../Factory.php');
-require_once('../Renderer.php');
+require_once(__DIR__.'/../Logger.php');
+require_once(__DIR__.'/../Factory.php');
+require_once(__DIR__.'/../Renderer.php');
 
 $GLOBALS['logger'] = new Logger(Logger::LEVEL_WARNING);
 
@@ -14,6 +14,12 @@ final class Test extends Page {
 
 	public function action(): void {
 		echo 'Success';
+	}
+}
+
+function check($condition, $message) {
+	if(!$condition) {
+		throw new RuntimeException($message);
 	}
 }
 
@@ -39,23 +45,23 @@ $form = $components[0];
 $input = $components[1];
 
 //a component and its child share the same reference
-assert('one' === $component->search);
-assert('one' === $input->value);
+check('one' === $component->search, 'Parent must retain its initial value');
+check('one' === $input->value, 'Child must receive the initial parent value');
 
 //changing the parent value means the child value is updated as well
 $component->search = 'two';
-assert('two' === $component->search);
-assert('two' === $input->value);
+check('two' === $component->search, 'Parent value must be updated');
+check('two' === $input->value, 'Child must reflect the updated parent value');
 
 //changing the child value means the parent value is updated as well
 $value = &$component->search;
 $value = 'three';
 $input->value = $value;
-assert('three' === $input->value);
-assert('three' === $component->search);
+check('three' === $input->value, 'Child value must be updated');
+check('three' === $component->search, 'Parent must reflect the updated child value');
 
 $data = array('search' => 'four');
 $form->retrieveData($data);
-assert('four' === $input->value);
+check('four' === $input->value, 'Submitted data must update the child value');
 echo $component->search.PHP_EOL;
-assert('four' === $component->search);
+check('four' === $component->search, 'Submitted data must update the parent value');
