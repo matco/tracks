@@ -33,3 +33,18 @@ The application is configured in `config/config.config.php`. Each option can be 
 | `FORMAT_OUTPUT` | `false` | Format (indent) the output |
 
 Boolean variables accept `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`.
+
+## Tests
+
+Run the regression tests from the project root using PHP 8.0 or later:
+
+```sh
+php tests/datacontext.test.php
+php tests/actions.test.php
+php tests/search.test.php
+php tests/form.test.php
+```
+
+Run each script in a separate PHP process, as shown above. A failed check throws an exception and exits with a nonzero status.
+
+The form test requires the DOM extension. No database or PDO driver is required for any of the tests.
