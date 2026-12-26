@@ -3,7 +3,7 @@
  * Session management class, used to override the default session storage mechanism and store the sessions in the database
  * @package core
  */
-class DatabaseSessionHandler implements SessionHandlerInterface {
+class DatabaseSessionHandler implements SessionHandlerInterface, SessionIdInterface, SessionUpdateTimestampHandlerInterface {
 	public function __construct() {
 	}
 
@@ -17,6 +17,26 @@ class DatabaseSessionHandler implements SessionHandlerInterface {
 	public function open(string $path, string $name): bool {
 		//PHP has not necessarily generated a session ID yet; create rows in write()
 		return true;
+	}
+
+	public function create_sid(): string {
+		return session_create_id();
+	}
+
+	public function validateId(string $session_id): bool {
+		$session_id = $this->getConnection()->quote($session_id);
+		try {
+			$results = $this->getConnection()->query(sprintf('SELECT COUNT(session_id) FROM sessions WHERE session_id = %s', $session_id));
+			return $results->fetchFirstColumn() > 0;
+		}
+		catch(PDOException $e) {
+			$GLOBALS['logger']->addLog(Logger::LEVEL_SEVERE, Logger::TYPE_DB, __METHOD__, null, 'Error when validating session - Error n°'.$e->getCode().' - '.$e->getMessage());
+			return false;
+		}
+	}
+
+	public function updateTimestamp(string $session_id, string $session_data): bool {
+		return $this->write($session_id, $session_data);
 	}
 
 	public function write(string $session_id, string $session_data): bool {
